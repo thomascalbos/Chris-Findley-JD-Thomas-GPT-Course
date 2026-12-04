@@ -195,7 +195,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | 4: The pick | CM-09 | The quiz | Feature | M | Chris | 2026-11-16 | Done |
 | 4: The pick | CM-10 | Recommendation and "Not this one" | Feature | L | Chris | 2026-11-16 | In review |
 | 4: The pick | CM-11 | Random pick | Feature | S | thomascalbos | 2026-11-22 | In progress |
-| 5: Remember and learn | CM-12 | History and ratings | Feature | L | Chris | 2026-12-04 | In progress |
+| 5: Remember and learn | CM-12 | History and ratings | Feature | L | Chris | 2026-12-04 | In review |
 | 5: Remember and learn | CM-13 | Settings | Feature | S | thomascalbos | 2026-11-09 | Done |
 | 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Unassigned | 2026-11-10 | Not started |
 | 5: Remember and learn | CM-14 | Similarity model | Foundation | L | Chris | 2026-11-16 | In review |
@@ -433,7 +433,7 @@ The tutorial reuses the current demo and its sample movies.
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Feature | L | CM-10 | Chris | 2026-12-04 | In progress |
+| Feature | L | CM-10 | Chris | 2026-12-04 | In review |
 
 **Story:** As a viewer, I want to see my past picks, log what I've watched, and rate it so that I can find last week's movie and teach CineMatch my taste.
 

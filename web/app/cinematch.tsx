@@ -8,7 +8,7 @@ import {
   CORE, NO_ADJUSTMENTS, QUESTIONS, canNotify, followUps, isOpen, paidServices, randomPick, rankPool, recommend, rationale,
   type Adjustments, type Answers, type Must, type QuestionKey, type Result, type Taste,
 } from "./engine";
-import { MAX_FAVORITES, deleteSavedData, saveServicesToAccount, saveSetup, type Viewer } from "./account";
+import { MAX_FAVORITES, deleteSavedData, saveFavorites, saveServicesToAccount, saveSetup, type Viewer } from "./account";
 import type { SearchHit } from "./catalog";
 import { MatchCount } from "./match-count";
 import { MovieLookup, MovieSearch } from "./movie-search";
@@ -420,10 +420,13 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     go("alerts");
   }
 
-  // Random's cached pick was chosen with the old services, so the next visit rolls fresh.
-  async function saveServices(next: ServiceId[]) {
+  // Settings (CM-13, CM-17). Random's cached pick was chosen with the old services
+  // and favorites, so the next visit rolls fresh.
+  async function saveSettings(next: ServiceId[], nextFavorites: SearchHit[]) {
     await saveServicesToAccount(next); // throws on failure, so Settings can say so
     setServices(next);
+    await saveFavorites(nextFavorites.map((f) => f.id));
+    setFavorites(nextFavorites);
     setRandomMovie(null);
     randomData.current = null;
   }
@@ -920,7 +923,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
           </div>
         )}
 
-        {view === "settings" && user && <Settings saved={services} onSave={saveServices} onCancel={() => go("home")} />}
+        {view === "settings" && user && <Settings saved={services} savedFavorites={favorites} onSave={saveSettings} onCancel={() => go("home")} />}
 
         {view === "history" && (
           <div>
@@ -1075,15 +1078,21 @@ function ServicePicker({ selected, onChange }: { selected: ServiceId[]; onChange
   );
 }
 
-// Edits a draft; saved services change only on Save, which writes them to the
-// account (CM-07). Leaving unmounts the draft.
-function Settings({ saved, onSave, onCancel }: { saved: ServiceId[]; onSave: (s: ServiceId[]) => Promise<void>; onCancel: () => void }) {
+// Edits drafts; saved services and favorites change only on Save, which writes
+// them to the account (CM-07, CM-17). Leaving unmounts the drafts.
+function Settings({ saved, savedFavorites, onSave, onCancel }: {
+  saved: ServiceId[];
+  savedFavorites: SearchHit[];
+  onSave: (s: ServiceId[], f: SearchHit[]) => Promise<void>;
+  onCancel: () => void;
+}) {
   const [draft, setDraft] = useState<ServiceId[]>(saved);
+  const [picked, setPicked] = useState<SearchHit[]>(savedFavorites);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   async function save() {
     setStatus("saving");
     try {
-      await onSave(draft);
+      await onSave(draft, picked);
       setStatus("saved");
     } catch {
       setStatus("failed");
@@ -1091,15 +1100,51 @@ function Settings({ saved, onSave, onCancel }: { saved: ServiceId[]; onSave: (s:
   }
   return (
     <div className="mx-auto max-w-2xl">
-      <Heading eyebrow="Settings" title="Your streaming services" subtitle="I'll favor movies you can already watch. US region." />
-      <ServicePicker selected={draft} onChange={(s) => { setDraft(s); setStatus("idle"); }} />
+      <Heading eyebrow="Settings" title="Your services and favorites" subtitle="Changes are saved to your account when you choose Save changes." />
+      <section aria-labelledby="settings-services">
+        <h2 id="settings-services" className="font-display text-[22px]">Streaming services</h2>
+        <p className="mb-3 text-plum">I&apos;ll favor movies you can already watch. US region.</p>
+        <ServicePicker selected={draft} onChange={(s) => { setDraft(s); setStatus("idle"); }} />
+      </section>
+      <section aria-labelledby="settings-favorites" className="mt-8">
+        <h2 id="settings-favorites" className="font-display text-[22px]">All-time favorites</h2>
+        <p className="mb-3 text-plum">Up to five. Random picks lean toward movies like these.</p>
+        <FavoritesPicker picked={picked} onChange={(f) => { setPicked(f); setStatus("idle"); }} />
+      </section>
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <PrimaryButton onClick={save} disabled={status === "saving"}>{status === "saving" ? "Saving…" : "Save changes"}</PrimaryButton>
         <SecondaryButton onClick={onCancel}>Cancel</SecondaryButton>
         {status === "saved" && <span role="status" className="inline-flex min-h-11 items-center text-[14px] text-plum">✓ Saved</span>}
       </div>
-      {status === "failed" && <p role="alert" className="mt-3 text-[15px] font-medium text-[#9e4740]">Couldn&apos;t save your services. Check your connection and try again.</p>}
+      {status === "failed" && <p role="alert" className="mt-3 text-[15px] font-medium text-[#9e4740]">Couldn&apos;t save your changes. Check your connection and try again.</p>}
     </div>
+  );
+}
+
+// Shared by setup and Settings (CM-17): up to five favorites. At five, adding is
+// turned off until one is removed; the database enforces the cap too.
+function FavoritesPicker({ picked, onChange }: { picked: SearchHit[]; onChange: (f: SearchHit[]) => void }) {
+  const full = picked.length >= MAX_FAVORITES;
+  return (
+    <Panel className="space-y-4">
+      <div className="flex flex-wrap gap-2" aria-live="polite">
+        {picked.length === 0 && <p className="text-plum">No favorites picked yet.</p>}
+        {picked.map((m) => (
+          <span key={m.id} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-teal bg-cream pl-4 pr-1 text-[15px] font-medium">
+            {m.title} <span className="font-normal text-plum">({m.year})</span>
+            <button type="button" aria-label={`Remove ${m.title}`} onClick={() => onChange(picked.filter((x) => x.id !== m.id))} className="h-9 w-9 rounded-full hover:bg-ivory">×</button>
+          </span>
+        ))}
+      </div>
+      <p role="status" className="text-[14px] font-medium text-plum">
+        {picked.length} of {MAX_FAVORITES} picked{full ? ". Remove one to add a different movie." : ""}
+      </p>
+      <MovieSearch
+        label="Find a favorite"
+        onSelect={(m) => { if (!full && !picked.some((x) => x.id === m.id)) onChange([...picked, m]); }}
+        action={(m) => (picked.some((x) => x.id === m.id) ? { label: "✓ Picked", disabled: true } : full ? { label: "Add", disabled: true } : { label: "Add" })}
+      />
+    </Panel>
   );
 }
 
@@ -1122,7 +1167,6 @@ function Onboarding(props: {
   const [picked, setPicked] = useState<SearchHit[]>(props.favorites);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const full = picked.length >= MAX_FAVORITES;
 
   async function save(finalServices: ServiceId[], finalFavorites: SearchHit[]) {
     setSaving(true);
@@ -1159,25 +1203,7 @@ function Onboarding(props: {
       {step === "favorites" && (
         <>
           <Heading title="Up to five all-time favorites" subtitle="No ranking, and no need to fill every slot." />
-          <Panel className="space-y-4">
-            <div className="flex flex-wrap gap-2" aria-live="polite">
-              {picked.length === 0 && <p className="text-plum">No favorites picked yet.</p>}
-              {picked.map((m) => (
-                <span key={m.id} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-teal bg-cream pl-4 pr-1 text-[15px] font-medium">
-                  {m.title} <span className="font-normal text-plum">({m.year})</span>
-                  <button type="button" aria-label={`Remove ${m.title}`} onClick={() => setPicked(picked.filter((x) => x.id !== m.id))} className="h-9 w-9 rounded-full hover:bg-ivory">×</button>
-                </span>
-              ))}
-            </div>
-            <p role="status" className="text-[14px] font-medium text-plum">
-              {picked.length} of {MAX_FAVORITES} picked{full ? ". Remove one to add a different movie." : ""}
-            </p>
-            <MovieSearch
-              label="Find a favorite"
-              onSelect={(m) => { if (!full && !picked.some((x) => x.id === m.id)) setPicked([...picked, m]); }}
-              action={(m) => (picked.some((x) => x.id === m.id) ? { label: "✓ Picked", disabled: true } : full ? { label: "Add", disabled: true } : { label: "Add" })}
-            />
-          </Panel>
+          <FavoritesPicker picked={picked} onChange={setPicked} />
           <StepButtons
             onNext={() => save(services, picked)}
             nextLabel={saving ? "Saving…" : "Finish"}
@@ -1191,7 +1217,7 @@ function Onboarding(props: {
 
       {step === "finish" && (
         <>
-          <Heading title="You're all set" subtitle="Saved to your account. You can change your services in Settings." />
+          <Heading title="You're all set" subtitle="Saved to your account. You can change your services and favorites in Settings." />
           <Panel className="space-y-3">
             <SummaryRow label="Services" value={props.services.length ? props.services.map((s) => serviceById(s).name).join(", ") : "Skipped: I'll show every way to watch"} />
             <SummaryRow label="Favorites" value={props.favorites.length ? props.favorites.map((m) => `${m.title} (${m.year})`).join(", ") : "Skipped"} />

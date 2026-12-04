@@ -197,7 +197,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | 4: The pick | CM-11 | Random pick | Feature | S | thomascalbos | 2026-11-22 | In progress |
 | 5: Remember and learn | CM-12 | History and ratings | Feature | L | Unassigned | 2026-11-16 | Not started |
 | 5: Remember and learn | CM-13 | Settings | Feature | S | thomascalbos | 2026-11-09 | Done |
-| 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Unassigned | 2026-11-10 | Not started |
+| 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Chris | 2026-12-04 | In progress |
 | 5: Remember and learn | CM-14 | Similarity model | Foundation | L | Chris | 2026-11-16 | In review |
 | 6: Alerts and proof | CM-15 | Alerts | Feature | L | Unassigned | 2026-11-02 | Not started |
 | 6: Alerts and proof | CM-16 | Similarity testing statistics | Foundation | M | Unassigned | 2026-11-02 | Not started |
@@ -466,7 +466,7 @@ Since CM-07, saving in Settings writes the services to the account, so they're k
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Feature | S | CM-01, CM-06, CM-13, CM-15 | Unassigned | 2026-11-10 | Not started |
+| Feature | S | CM-01, CM-06, CM-13 | Chris | 2026-12-04 | In progress |
 
 **Story:** As a viewer whose tastes changed, I want to edit my favorites and have my settings kept so that my picks stay accurate after I come back.
 
@@ -474,9 +474,11 @@ Since CM-07, saving in Settings writes the services to the account, so they're k
 
 1. **Given** I have favorites, **when** I swap one for another and save, **then** the change is still there after I log in again.
 2. **Given** I swapped Hulu for HBO Max and saved, **when** I refresh the page or start a new session, **then** my services are still Netflix and HBO Max.
-3. **Goes wrong:** **given** I have a waiting alert, **when** I remove every paid service and save, **then** I'm warned that alerts need a paid service, and my alert is kept.
+3. **Goes wrong:** **given** I already have five favorites, **when** I try to add a sixth in Settings, **then** I'm told to remove one first, and nothing changes.
 
-**Already done by CM-07:** Settings saves services to the account, so scenario 2 should already pass. What's left is editing favorites after setup (scenario 1), which can reuse setup's favorites picker, and the alert warning (scenario 3), which waits for CM-15.
+**Already done by CM-07:** Settings saves services to the account, so scenario 2 should already pass. What's left is editing favorites after setup (scenario 1), which can reuse setup's favorites picker.
+
+**Changed (2026-12-04):** scenario 3 used to warn that alerts need a paid service. With Alerts (CM-15) cut, it now covers the five-favorite cap, and CM-17 no longer depends on CM-15.
 
 ### CM-14: Similarity model
 

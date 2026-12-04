@@ -231,7 +231,6 @@ const ICONS: Record<string, string> = {
   home: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   random: "M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 3.9-3.5M17 7h3m0 0-2-2m2 2-2 2m2 8-2-2m2 2-2 2M13.1 9.5C14.2 8 15.4 7 17 7",
   trending: "M3 17 9 11l4 4 8-8m0 0h-6m6 0v6",
-  alerts: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
 };
 
 export function Icon({ name }: { name: keyof typeof ICONS }) {

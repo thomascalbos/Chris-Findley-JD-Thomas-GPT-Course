@@ -2,10 +2,12 @@
 
 // Movie search and details on the real catalog (CM-06). Account setup (CM-07)
 // reuses MovieSearch to add favorites, and Alerts (CM-15) can do the same.
+// Details also log a movie as watched and rate it (CM-12).
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { getMovie, posterAt, searchMovies, type CatalogMovie, type SearchHit } from "./catalog";
+import { WatchedControl } from "./history-view";
 import { availabilityLabel, fmtRuntime, watchOptions } from "./engine";
 import { serviceById, type ServiceId } from "./movies";
 import { Panel, SecondaryButton, inputClass } from "./ui";
@@ -87,10 +89,11 @@ function Thumb({ hit }: { hit: SearchHit }) {
   return <Image src={posterAt(hit.poster, "w92")} alt="" width={32} height={48} unoptimized className="h-12 w-8 shrink-0 rounded object-cover" />;
 }
 
-export function MovieDetails({ id, services, onClose, children }: {
+export function MovieDetails({ id, services, onClose, onWatchedChange, children }: {
   id: string;
   services: ServiceId[];
   onClose: () => void;
+  onWatchedChange?: (movieId: string, watched: boolean) => void; // CM-12: I've watched this
   children?: React.ReactNode;
 }) {
   const [movie, setMovie] = useState<CatalogMovie | null>(null);
@@ -154,6 +157,7 @@ export function MovieDetails({ id, services, onClose, children }: {
                   Availability checked {new Date(movie.checkedAt).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}. Streaming data from JustWatch.
                 </p>
               </div>
+              <WatchedControl movieId={movie.id} title={movie.title} onChange={(w) => onWatchedChange?.(movie.id, w)} />
               <div className="flex flex-wrap gap-2">
                 {children}
                 <SecondaryButton onClick={onClose} autoFocus>Close</SecondaryButton>
@@ -167,13 +171,13 @@ export function MovieDetails({ id, services, onClose, children }: {
 }
 
 // Home's "Look up a movie" panel: search, then open a movie's details.
-export function MovieLookup({ services }: { services: ServiceId[] }) {
+export function MovieLookup({ services, onWatchedChange }: { services: ServiceId[]; onWatchedChange?: (movieId: string, watched: boolean) => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <Panel>
       <h2 className="mb-3 font-display text-[22px]">Look up a movie</h2>
       <MovieSearch onSelect={(m) => setOpenId(m.id)} label="Search our catalog" />
-      {openId && <MovieDetails id={openId} services={services} onClose={() => setOpenId(null)} />}
+      {openId && <MovieDetails id={openId} services={services} onClose={() => setOpenId(null)} onWatchedChange={onWatchedChange} />}
     </Panel>
   );
 }

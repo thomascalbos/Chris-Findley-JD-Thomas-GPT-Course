@@ -197,7 +197,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | 4: The pick | CM-11 | Random pick | Feature | S | thomascalbos | 2026-11-22 | In progress |
 | 5: Remember and learn | CM-12 | History and ratings | Feature | L | Unassigned | 2026-11-16 | Not started |
 | 5: Remember and learn | CM-13 | Settings | Feature | S | thomascalbos | 2026-11-09 | Done |
-| 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Chris | 2026-12-04 | In progress |
+| 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Chris | 2026-12-04 | In review |
 | 5: Remember and learn | CM-14 | Similarity model | Foundation | L | Chris | 2026-11-16 | In review |
 | 6: Alerts and proof | CM-15 | Alerts | Feature | L | Unassigned | 2026-11-02 | Not started |
 | 6: Alerts and proof | CM-16 | Similarity testing statistics | Foundation | M | Unassigned | 2026-11-02 | Not started |
@@ -466,7 +466,7 @@ Since CM-07, saving in Settings writes the services to the account, so they're k
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Feature | S | CM-01, CM-06, CM-13 | Chris | 2026-12-04 | In progress |
+| Feature | S | CM-01, CM-06, CM-13 | Chris | 2026-12-04 | In review |
 
 **Story:** As a viewer whose tastes changed, I want to edit my favorites and have my settings kept so that my picks stay accurate after I come back.
 

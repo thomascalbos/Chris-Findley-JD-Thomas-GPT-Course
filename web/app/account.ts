@@ -24,7 +24,13 @@ export async function saveSetup(services: ServiceId[], favoriteIds: string[]) {
     .from("profiles")
     .upsert({ services, setup_done_at: new Date().toISOString(), updated_at: new Date().toISOString() });
   if (profileError) throw profileError;
+  await saveFavorites(favoriteIds);
+}
 
+// Replaces the saved favorites (setup, and Settings since CM-17). Old ones are
+// removed first so the five-favorite cap in the database counts only the new ones.
+export async function saveFavorites(favoriteIds: string[]) {
+  const db = getSupabaseBrowser();
   const stale = db.from("favorites").delete();
   const { error: deleteError } = favoriteIds.length
     ? await stale.not("movie_id", "in", `(${favoriteIds.map((id) => `"${id}"`).join(",")})`)

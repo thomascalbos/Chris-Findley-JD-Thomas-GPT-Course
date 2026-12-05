@@ -403,17 +403,9 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     const s = session.current;
     if (real && s && pick?.id === movie.id) void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: movie.id, action: "watch", detail: service });
   }
-
-  function notify(movieId: string) {
-    setDraftAlert({ movieId, delivery: draftAlert?.movieId === movieId ? draftAlert.delivery : "both" });
-    go("alerts");
-  }
-
   // Settings (CM-13, CM-17). Random's cached pick was chosen with the old services
   // and favorites, so the next visit rolls fresh.
   async function saveSettings(next: ServiceId[], nextFavorites: SearchHit[]) {
-  // Random's cached pick was chosen with the old services, so the next visit rolls fresh.
-  async function saveServices(next: ServiceId[]) {
     await saveServicesToAccount(next); // throws on failure, so Settings can say so
     setServices(next);
     await saveFavorites(nextFavorites.map((f) => f.id));

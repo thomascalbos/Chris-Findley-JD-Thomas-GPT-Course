@@ -8,7 +8,7 @@ export function generateStaticParams() {
   return URL_VIEWS.map((view) => ({ view }));
 }
 
-// Screens with their own address, like /alerts. proxy.ts sends logged-out visitors to /login first.
+// Screens with their own address, like /history. proxy.ts sends logged-out visitors to /login first.
 export default function ViewPage({ params }: PageProps<"/[view]">) {
   return (
     <Suspense>

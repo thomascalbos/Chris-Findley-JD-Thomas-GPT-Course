@@ -198,6 +198,3 @@ export const SAMPLE_IMPORT = {
   watched: ["long-road-north", "quiet-archive", "office-olympics", "signal-lost", "cosmic-diner"],
   watchlist: ["tin-coast", "deep-current", "starfall-academy"],
 };
-
-// Sample alert shown in the "Available" example state.
-export const AVAILABLE_EXAMPLE = { movieId: "paper-planets", service: "apple" as ServiceId };

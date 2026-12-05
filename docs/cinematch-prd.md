@@ -33,7 +33,7 @@ One person choosing a movie for themselves after a long day. Occasions like date
 
 | Where | Contents |
 | --- | --- |
-| Main tabs (bottom bar on phones, header on desktop) | Home, Random, Alerts, Tutorial |
+| Main tabs (bottom bar on phones, header on desktop) | Home, Random, Trending, Tutorial |
 | Account menu | History, Settings, Delete account, Log out |
 | Logged out | Tutorial and Log in only |
 
@@ -106,13 +106,7 @@ Any movie can be logged as watched, not just picks: every movie's details page (
 
 ## Alerts
 
-Track a specific movie and hear when it becomes **included with one of the viewer's paid subscriptions** (CM-15):
-
-- Alerts are created from Alerts-page search or from a movie's details.
-- Delivery: email, in-app, or both.
-- Rentals and Tubi don't trigger alerts.
-- With no paid services saved, the viewer is told an alert needs one.
-- States: **Waiting** (shows the services being watched) and **Triggered** (shows which service now has it, when, and a Watch button).
+**Cut (2026-12-04).** Alerts (CM-15) were dropped from the roadmap to focus on picks, history, and settings. The sample Alerts page and every Notify me button were removed from the app. The weekly refresh still records each service a movie gains or loses (`availability_changes`, CM-04), so alerts could be built later on that.
 
 ## Settings and deleting an account
 
@@ -132,7 +126,7 @@ Everything runs on free tiers, which the non-commercial terms allow.
 | Hosting | Vercel (free Hobby plan) | **Already live** |
 | Database and login | Supabase (free plan): Postgres, emailed-code login, and pgvector for similarity search | CM-01, CM-03 |
 | Movie data | TMDB API, free for non-commercial use | CM-02 |
-| Login and alert emails | Resend (free tier) | CM-03, CM-15 |
+| Login emails | Resend (free tier) | CM-03 |
 | Scheduled jobs | GitHub Actions (free for public repositories) | CM-04, CM-14 |
 | Data science | Python with scikit-learn, run in GitHub Actions or on a team computer | CM-14, CM-16 |
 
@@ -194,12 +188,12 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | 3: Getting started | CM-08 | Delete account | Feature | S | jshannonuva | 2026-11-08 | Done |
 | 4: The pick | CM-09 | The quiz | Feature | M | Chris | 2026-11-16 | Done |
 | 4: The pick | CM-10 | Recommendation and "Not this one" | Feature | L | Chris | 2026-11-16 | In review |
-| 4: The pick | CM-11 | Random pick | Feature | S | Unassigned | 2026-11-02 | Not started |
+| 4: The pick | CM-11 | Random pick | Feature | S | thomascalbos | 2026-11-22 | In progress |
 | 5: Remember and learn | CM-12 | History and ratings | Feature | L | Unassigned | 2026-11-16 | Not started |
 | 5: Remember and learn | CM-13 | Settings | Feature | S | thomascalbos | 2026-11-09 | Done |
 | 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Unassigned | 2026-11-10 | Not started |
 | 5: Remember and learn | CM-14 | Similarity model | Foundation | L | Chris | 2026-11-16 | In review |
-| 6: Alerts and proof | CM-15 | Alerts | Feature | L | Unassigned | 2026-11-02 | Not started |
+| 6: Alerts and proof | CM-15 | Alerts | Feature | L | Unassigned | 2026-12-04 | Cut |
 | 6: Alerts and proof | CM-16 | Similarity testing statistics | Foundation | M | Unassigned | 2026-11-02 | Not started |
 | 6: Alerts and proof | CM-18 | New movies and model upkeep | Foundation | M | Unassigned | 2026-11-16 | Not started |
 
@@ -214,6 +208,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | In review | Pull request open, waiting for a teammate's review |
 | Done | Merged to `main`, with every scenario passing |
 | Blocked | Can't continue; say why in the story |
+| Cut | Dropped from the roadmap; the story says why |
 
 ### Keeping the tracker current
 
@@ -417,7 +412,7 @@ The tutorial reuses the current demo and its sample movies.
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Feature | S | CM-07 | Unassigned | 2026-11-02 | Not started |
+| Feature | S | CM-07 | thomascalbos | 2026-11-22 | In progress |
 
 **Story:** As a viewer too tired for questions, I want to get one random movie that fits my taste so that I can start watching right away.
 
@@ -498,7 +493,9 @@ Since CM-07, saving in Settings writes the services to the account, so they're k
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Feature | L | CM-04, CM-06, CM-07 | Unassigned | 2026-11-02 | Not started |
+| Feature | L | CM-04, CM-06, CM-07 | Unassigned | 2026-12-04 | Cut |
+
+**Cut (2026-12-04):** dropped from the roadmap to focus the remaining time on picks, history, and settings. The sample Alerts page and Notify me buttons were removed from the app. Kept below for reference.
 
 **Story:** As a viewer, I want to track a movie and hear when it arrives on a service I pay for so that I can watch it as soon as it's included.
 

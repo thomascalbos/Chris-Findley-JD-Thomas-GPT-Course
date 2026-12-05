@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import {
-  CORE, NO_ADJUSTMENTS, QUESTIONS, canNotify, followUps, isOpen, paidServices, randomPick, rankPool, recommend, rationale,
+  CORE, NO_ADJUSTMENTS, QUESTIONS, followUps, isOpen, randomPick, rankPool, recommend, rationale,
   type Adjustments, type Answers, type Must, type QuestionKey, type Result, type Taste,
 } from "./engine";
 import { MAX_FAVORITES, deleteSavedData, saveFavorites, saveServicesToAccount, saveSetup, type Viewer } from "./account";
@@ -16,31 +16,27 @@ import { loadNeighbors, loadPool, loadWatched, logPick, saveWatched } from "./pi
 import { loadRandom, pickRandom, rankRandom, type RandomData } from "./random";
 import { mustHaveFilter, quizFilter } from "./quiz-filter";
 import { feedbackFilter, jump, land, newSeed, secondHop, seededRng, type Feedback, type Jump, type Rng } from "./walk";
-import { MOVIES, SERVICES, TRENDING_IDS, movieById, serviceById, type Movie, type ServiceId } from "./movies";
+import { SERVICES, TRENDING_IDS, movieById, serviceById, type Movie, type ServiceId } from "./movies";
 import {
   Chip, Heading, Icon, MovieCard, Panel, Poster, PrimaryButton, SampleTag, SecondaryButton, Stars, TextButton, Toggle,
   WatchLink, inputClass,
 } from "./ui";
 import { URL_VIEWS } from "./views";
 
-type View = "home" | "tutorial" | "onboarding" | "account" | "questions" | "nearmiss" | "pick" | "reject" | "empty" | "random" | "trending" | "alerts" | "history" | "delete" | "settings";
+type View = "home" | "tutorial" | "onboarding" | "account" | "questions" | "nearmiss" | "pick" | "reject" | "empty" | "random" | "trending" | "history" | "delete" | "settings";
 
 const pathFor = (v: View, tutorial: boolean) => (tutorial ? "/tutorial" : (URL_VIEWS as readonly string[]).includes(v) ? `/${v}` : "/");
 const viewFor = (path: string, tutorial: boolean): View => tutorial ? "tutorial" : URL_VIEWS.find((v) => `/${v}` === path) ?? "home";
 type OnboardStep = "services" | "favorites" | "finish";
-type Pending = { kind: "alert"; movieId: string } | { kind: "save-pick" };
-type Delivery = "email" | "inapp" | "both";
-type Alert = { id: number; movieId: string; delivery: Delivery; services: ServiceId[] };
+type Pending = { kind: "save-pick" };
 type Import = { username: string; ratings: Record<string, number>; watched: string[]; watchlist: string[] };
 type LogEntry = { id: number; movieId: string; event: string; at: string };
 
 const DEMO_EMAIL = "viewer@example.com";
-const DELIVERY_LABEL: Record<Delivery, string> = { email: "Email", inapp: "In-app", both: "Email and in-app" };
 const NAV = [
   { view: "home", label: "Home", icon: "home" },
   { view: "random", label: "Random", icon: "random" },
   { view: "trending", label: "Trending", icon: "trending" },
-  { view: "alerts", label: "Alerts", icon: "alerts" },
 ] as const;
 const REJECT_REASONS = [
   { id: "seen", label: "Seen it" },
@@ -62,7 +58,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   const [detailsId, setDetailsId] = useState<string | null>(null);
 
   // Account (a real login, CM-03) and what's saved to it (CM-07). History,
-  // ratings, and alerts are still sample data kept in memory.
+  // and ratings are still sample data kept in memory.
   const [user, setUser] = useState<string | null>(viewer?.email ?? null);
   const [onboarded, setOnboarded] = useState(viewer?.setupDone ?? false);
   const [services, setServices] = useState<ServiceId[]>(viewer?.services ?? []);
@@ -71,9 +67,8 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   const [markedWatched, setMarkedWatched] = useState<string[]>([]);
   const [myRatings, setMyRatings] = useState<Record<string, number>>({});
   const [log, setLog] = useState<LogEntry[]>([]); // guests' entries are kept for the session and saved on sign-in
-  const [alerts, setAlerts] = useState<Alert[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [tutorialNotice, setTutorialNotice] = useState<"save" | "alert" | null>(null);
+  const [tutorialNotice, setTutorialNotice] = useState<"save" | null>(null);
 
   // Tonight's questionnaire session
   const [answers, setAnswers] = useState<Answers>({});
@@ -94,12 +89,11 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   const [askLiked, setAskLiked] = useState(false);
   const real = !isTutorial && !!viewer && !!user;
 
-  // Random page and alert draft
+  // Random page
   const [randomMovie, setRandomMovie] = useState<Movie | null>(null);
   const [randomPersonal, setRandomPersonal] = useState(false);
   const [randomStatus, setRandomStatus] = useState<"idle" | "loading" | "failed">("idle");
   const randomData = useRef<RandomData | null>(null); // loaded once per visit, so Another random pick doesn't refetch
-  const [draftAlert, setDraftAlert] = useState<{ movieId: string; delivery: Delivery } | null>(null);
 
   // Delete account
   const [deleteReturn, setDeleteReturn] = useState<View>("home");
@@ -178,10 +172,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     const p = pending;
     setPending(null);
     setOnboarded(true);
-    if (p?.kind === "alert") {
-      setDraftAlert((d) => (d?.movieId === p.movieId ? d : { movieId: p.movieId, delivery: "both" }));
-      go("alerts");
-    } else if (p?.kind === "save-pick") go("pick");
+    if (p?.kind === "save-pick") go("pick");
     else go("home");
   }
 
@@ -199,7 +190,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   // Wipes everything tied to the account and logs out. The email stays on the
   // approved list, so logging in again starts with an empty account and setup
   // (see CM-03 in the PRD). Services and favorites are deleted from the
-  // database; history, ratings, and alerts are still in memory only.
+  // database; history and ratings are still in memory only.
   async function deleteAccount() {
     if (deleteText.trim() !== "DELETE") return;
     setDeleteFailed(false);
@@ -218,9 +209,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setMarkedWatched([]);
     setMyRatings({});
     setLog([]);
-    setAlerts([]);
     setPending(null);
-    setDraftAlert(null);
     setRandomMovie(null);
     setRandomPersonal(false);
     setRandomStatus("idle");
@@ -423,6 +412,8 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   // Settings (CM-13, CM-17). Random's cached pick was chosen with the old services
   // and favorites, so the next visit rolls fresh.
   async function saveSettings(next: ServiceId[], nextFavorites: SearchHit[]) {
+  // Random's cached pick was chosen with the old services, so the next visit rolls fresh.
+  async function saveServices(next: ServiceId[]) {
     await saveServicesToAccount(next); // throws on failure, so Settings can say so
     setServices(next);
     await saveFavorites(nextFavorites.map((f) => f.id));
@@ -520,7 +511,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
             <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-display text-[22px]">Ready to make it yours?</h2>
-                <p className="text-plum">Log in to save picks, create alerts, and use your own preferences.</p>
+                <p className="text-plum">Log in to save picks, keep a history, and use your own preferences.</p>
               </div>
               <PrimaryButton onClick={() => router.push("/login")}>Get started</PrimaryButton>
             </Panel>
@@ -556,11 +547,10 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               </Panel>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               {[
                 { v: "random" as const, title: "Random pick", body: "Skip the questions. One movie from your saved taste." },
                 { v: "trending" as const, title: "Top 5 trending", body: "Five sample favorites across every service." },
-                { v: "alerts" as const, title: "Alerts", body: "Hear when a movie lands on your paid services." },
               ].map((t) => (
                 <button
                   key={t.v}
@@ -601,11 +591,9 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               eyebrow="Account"
               title={pending ? "Let's save that for you" : "Sign in"}
               subtitle={
-                pending?.kind === "alert"
-                  ? `Alerts live on an account. Create one and I'll hang on to ${movieById(pending.movieId).title} for you.`
-                  : pending?.kind === "save-pick"
-                    ? `History lives on an account. Create one and ${pick?.title ?? "your pick"} stays right where you left it.`
-                    : "Save favorites, history, and alerts to an account."
+                pending?.kind === "save-pick"
+                  ? `History lives on an account. Create one and ${pick?.title ?? "your pick"} stays right where you left it.`
+                  : "Save favorites and history to an account."
               }
             />
             <Panel className="space-y-3">
@@ -615,7 +603,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               <div className="flex flex-col gap-2 sm:flex-row">
                 <PrimaryButton onClick={signIn}>Create account</PrimaryButton>
                 <SecondaryButton onClick={signIn}>Sign in</SecondaryButton>
-                <TextButton onClick={() => { const p = pending; setPending(null); go(p?.kind === "alert" ? "alerts" : p ? "pick" : "home"); }}>
+                <TextButton onClick={() => { const p = pending; setPending(null); go(p ? "pick" : "home"); }}>
                   Not now
                 </TextButton>
               </div>
@@ -730,12 +718,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               <div className="flex flex-wrap gap-2">
                 <SecondaryButton onClick={() => go("reject")}>Not this one</SecondaryButton>
                 {real && <SecondaryButton onClick={() => setAskLiked(true)} aria-expanded={askLiked}>Already watched</SecondaryButton>}
-                {isTutorial ? (
-                  <>
-                    <SecondaryButton onClick={() => setTutorialNotice("alert")}>Create alert</SecondaryButton>
-                    <TextButton onClick={() => setTutorialNotice("save")}>Save to history</TextButton>
-                  </>
-                ) : canNotify(result.movie, services) && <SecondaryButton onClick={() => notify(result.movie.id)}>Notify me</SecondaryButton>}
+                {isTutorial && <TextButton onClick={() => setTutorialNotice("save")}>Save to history</TextButton>}
                 {!isTutorial && (user ? (
                   <span className="inline-flex min-h-11 items-center text-[14px] text-plum">✓ Saved to your history</span>
                 ) : (
@@ -757,7 +740,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
                 <div role="status" className="rounded-xl border border-brick/30 bg-sand p-4">
                   <p className="font-medium">That needs an account</p>
                   <p className="mt-1 text-[15px] text-plum">
-                    {tutorialNotice === "alert" ? "Log in to create alerts for real movie availability." : "Log in to save picks to your history."} Nothing from the tutorial was saved.
+                    Log in to save picks to your history. Nothing from the tutorial was saved.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <PrimaryButton onClick={() => router.push("/login")}>Log in</PrimaryButton>
@@ -770,7 +753,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               <Panel className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-display text-[22px]">You finished the tutorial</h2>
-                  <p className="text-plum">Log in when you&apos;re ready for picks you can save and alerts tied to real availability.</p>
+                  <p className="text-plum">Log in when you&apos;re ready for picks from the real catalog that you can save.</p>
                 </div>
                 <PrimaryButton onClick={() => router.push("/login")}>Get started</PrimaryButton>
               </Panel>
@@ -822,7 +805,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
                 <WatchLink movie={randomMovie} services={services} onWatch={(s) => watch(randomMovie, s)} />
                 <div className="flex flex-wrap gap-2">
                   <PrimaryButton onClick={() => void rollRandom()}>Another random pick</PrimaryButton>
-                  {canNotify(randomMovie, services) && <SecondaryButton onClick={() => notify(randomMovie.id)}>Notify me</SecondaryButton>}
                 </div>
               </MovieCard>
             ) : (
@@ -856,7 +838,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <SecondaryButton onClick={() => setDetailsId(id)}>Details</SecondaryButton>
-                          {canNotify(m, services) && <SecondaryButton onClick={() => notify(id)}>Notify me</SecondaryButton>}
                         </div>
                       </div>
                     </Panel>
@@ -865,26 +846,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               })}
             </ol>
           </div>
-        )}
-
-        {view === "alerts" && (
-          <AlertsPage
-            user={user}
-            services={services}
-            onboarded={onboarded}
-            alerts={alerts}
-            draft={draftAlert}
-            setDraft={setDraftAlert}
-            onCreate={(movieId, delivery) => {
-              if (!user) return askForAccount({ kind: "alert", movieId });
-              setAlerts([{ id: nextId++, movieId, delivery, services: paidServices(services) }, ...alerts]);
-              setDraftAlert(null);
-            }}
-            onRemove={(id) => setAlerts(alerts.filter((a) => a.id !== id))}
-            onSetup={() => { setOnboardStep("services"); go("onboarding"); }}
-            onDetails={setDetailsId}
-            onWatch={watch}
-          />
         )}
 
         {view === "delete" && user && (
@@ -897,7 +858,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
                   <li>{services.length} streaming {services.length === 1 ? "service" : "services"}</li>
                   <li>{favorites.length} {favorites.length === 1 ? "favorite" : "favorites"}</li>
                   <li>{log.length} history {log.length === 1 ? "entry" : "entries"} and {Object.keys(myRatings).length} of your ratings</li>
-                  <li>{alerts.length} {alerts.length === 1 ? "alert" : "alerts"}</li>
                 </ul>
               </div>
               <label className="block">
@@ -959,7 +919,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
             <MovieCard movie={movieById(detailsId)} services={services}>
               <WatchLink movie={movieById(detailsId)} services={services} onWatch={(s) => watch(movieById(detailsId), s)} />
               <div className="flex flex-wrap gap-2">
-                {canNotify(movieById(detailsId), services) && <SecondaryButton onClick={() => notify(detailsId)}>Notify me</SecondaryButton>}
                 <SecondaryButton onClick={() => setDetailsId(null)}>Close</SecondaryButton>
               </div>
             </MovieCard>
@@ -968,7 +927,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
       )}
 
       {!isTutorial && <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 border-t border-teal/15 bg-ivory md:hidden">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-3">
           {NAV.map((n) => (
             <button
               key={n.view}
@@ -1258,148 +1217,6 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       <span className="font-medium text-plum">{label}</span>
       <span>{value}</span>
     </div>
-  );
-}
-
-function AlertsPage(props: {
-  user: string | null;
-  services: ServiceId[];
-  onboarded: boolean;
-  alerts: Alert[];
-  draft: { movieId: string; delivery: Delivery } | null;
-  setDraft: (d: { movieId: string; delivery: Delivery } | null) => void;
-  onCreate: (movieId: string, delivery: Delivery) => void;
-  onRemove: (id: number) => void;
-  onSetup: () => void;
-  onDetails: (id: string) => void;
-  onWatch: (movie: Movie, service: ServiceId) => void;
-}) {
-  const { services, draft, setDraft } = props;
-  const [query, setQuery] = useState("");
-  const paid = paidServices(services);
-  const results = query.trim() ? MOVIES.filter((m) => m.title.toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
-  const draftMovie = draft ? movieById(draft.movieId) : null;
-  const includedOn = draftMovie?.availability.find((a) => a.type === "subscription" && paid.includes(a.service));
-
-  // Example states use the viewer's own paid services when possible.
-  const examplePaid: ServiceId[] = paid.length ? paid : ["netflix", "hbo"];
-  const notIncluded = (m: Movie) => !m.availability.some((a) => a.type === "subscription" && examplePaid.includes(a.service));
-  const waitingExample = MOVIES.find((m) => TRENDING_IDS.includes(m.id) && notIncluded(m)) ?? MOVIES.find(notIncluded) ?? MOVIES[0];
-  const availableExample = MOVIES.find((m) => m.id !== waitingExample.id && m.availability.some((a) => a.type === "subscription" && a.service === examplePaid[0]))!;
-
-  return (
-    <div className="space-y-8">
-      <Heading eyebrow="Alerts" title="Tell me when it's on my services" subtitle="An alert tracks one movie becoming included with a paid subscription you selected. Rentals and Tubi don't count." />
-
-      <section>
-        <label className="block">
-          <span className="mb-1 block font-medium">Search for a movie</span>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the sample catalog" className={inputClass} />
-        </label>
-        {query.trim() && (
-          <ul className="mt-2 space-y-1">
-            {results.length === 0 && <li className="text-plum">No movies match &ldquo;{query}&rdquo; in the sample catalog.</li>}
-            {results.map((m) => (
-              <li key={m.id}>
-                <button type="button" onClick={() => { setDraft({ movieId: m.id, delivery: draft?.delivery ?? "both" }); setQuery(""); }} className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left hover:bg-sand">
-                  <span>{m.title} <span className="text-[13px] text-plum">({m.year})</span></span>
-                  <span className="text-[14px] font-medium">Select</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {draftMovie && draft && (
-        <Panel className="space-y-4">
-          <div className="flex gap-4">
-            <Poster movie={draftMovie} size="sm" />
-            <div>
-              <p className="text-[14px] font-medium text-plum">New alert</p>
-              <h2 className="font-display text-[22px]">{draftMovie.title}</h2>
-              <TextButton onClick={() => props.onDetails(draftMovie.id)}>Movie details</TextButton>
-            </div>
-          </div>
-          {includedOn ? (
-            <p>Good news: it&apos;s already included with {serviceById(includedOn.service).name} (sample availability). No alert needed.</p>
-          ) : paid.length === 0 ? (
-            <div className="space-y-3">
-              <p>Alerts need at least one paid subscription so I know when one applies. {props.onboarded && props.user ? "You can change your services in Settings, in the account menu." : "You can add services in setup."}</p>
-              {!(props.onboarded && props.user) && <SecondaryButton onClick={props.onSetup}>Set up services</SecondaryButton>}
-            </div>
-          ) : (
-            <>
-              <p className="text-[15px]">Watching your paid services: {paid.map((s) => serviceById(s).name).join(", ")}</p>
-              <fieldset>
-                <legend className="mb-2 font-medium">How should I let you know?</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(DELIVERY_LABEL) as Delivery[]).map((d) => (
-                    <Chip key={d} selected={draft.delivery === d} onClick={() => setDraft({ ...draft, delivery: d })}>{DELIVERY_LABEL[d]}</Chip>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="flex flex-wrap gap-2">
-                <PrimaryButton onClick={() => props.onCreate(draft.movieId, draft.delivery)}>{props.user ? "Create alert" : "Create account and save alert"}</PrimaryButton>
-                <SecondaryButton onClick={() => setDraft(null)}>Cancel</SecondaryButton>
-              </div>
-            </>
-          )}
-        </Panel>
-      )}
-
-      {props.alerts.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-[22px]">Your alerts</h2>
-          {props.alerts.map((a) => (
-            <AlertCard key={a.id} movie={movieById(a.movieId)} paid={a.services} delivery={a.delivery} state="waiting" onRemove={() => props.onRemove(a.id)} />
-          ))}
-        </section>
-      )}
-
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display text-[22px]">What alerts look like</h2>
-          <SampleTag>Examples: no real monitoring or delivery</SampleTag>
-        </div>
-        <AlertCard movie={waitingExample} paid={examplePaid} delivery="both" state="waiting" />
-        <AlertCard movie={availableExample} paid={examplePaid} delivery="both" state="available" availableOn={examplePaid[0]} onWatch={props.onWatch} />
-      </section>
-    </div>
-  );
-}
-
-function AlertCard({ movie, paid, delivery, state, availableOn, onRemove, onWatch }: {
-  movie: Movie; paid: ServiceId[]; delivery: Delivery; state: "waiting" | "available"; availableOn?: ServiceId;
-  onRemove?: () => void; onWatch?: (movie: Movie, service: ServiceId) => void;
-}) {
-  return (
-    <Panel className="flex gap-4">
-      <Poster movie={movie} size="sm" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-display text-xl">{movie.title}</h3>
-          {state === "waiting" ? (
-            <span className="rounded-full border-2 border-teal/30 px-2.5 text-[13px] font-medium">◷ Waiting</span>
-          ) : (
-            <span className="rounded-full bg-plum px-2.5 text-[13px] font-medium text-ivory">● Available now</span>
-          )}
-        </div>
-        <p className="text-[14px] text-plum">Watching: {paid.map((s) => serviceById(s).name).join(", ")} · Delivery: {DELIVERY_LABEL[delivery]}</p>
-        {state === "waiting" ? (
-          <p className="text-[15px]">Not included on your paid services yet. I&apos;ll let you know if that changes.</p>
-        ) : (
-          <>
-            <div className="rounded-xl border-l-4 border-brick bg-cream/40 p-3 text-[15px]">
-              <p className="font-medium text-plum">🔔 Sample notification</p>
-              <p>{movie.title} is now included with {serviceById(availableOn!).name}.</p>
-            </div>
-            <WatchLink movie={movie} services={[availableOn!]} onWatch={(s) => onWatch?.(movie, s)} />
-          </>
-        )}
-        {onRemove && <TextButton onClick={onRemove}>Remove alert</TextButton>}
-      </div>
-    </Panel>
   );
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 // Movie search and details on the real catalog (CM-06). Account setup (CM-07)
-// reuses MovieSearch to add favorites, and Alerts (CM-15) can do the same.
+// reuses MovieSearch to add favorites.
 // Details also log a movie as watched and rate it (CM-12).
 
 import Image from "next/image";

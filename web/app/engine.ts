@@ -1,5 +1,5 @@
 import {
-  GENRES, MOODS, MOVIES, RATINGS, serviceById,
+  GENRES, MOODS, MOVIES, RATINGS,
   type Availability, type Genre, type Movie, type ServiceId,
 } from "./movies";
 
@@ -148,11 +148,6 @@ export function watchOptions(movie: Pick<Movie, "availability">, services: Servi
 export const onServices = (movie: Movie, services: ServiceId[]) =>
   movie.availability.some((a) => a.type !== "rent" && services.includes(a.service));
 
-export const paidServices = (services: ServiceId[]) => services.filter((s) => !serviceById(s).free);
-
-// Notify me only matters when the movie isn't already included with one of the viewer's paid services.
-export const canNotify = (movie: Movie, services: ServiceId[]) =>
-  !movie.availability.some((a) => a.type === "subscription" && paidServices(services).includes(a.service));
 
 // ---------- Matching ----------
 

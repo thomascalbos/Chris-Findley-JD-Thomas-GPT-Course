@@ -90,7 +90,7 @@ const POSTERS = [
   "from-[#2a5a61] to-teal",
 ];
 
-export function Poster({ movie, size = "lg" }: { movie: Movie; size?: "sm" | "lg" }) {
+export function Poster({ movie, size = "lg" }: { movie: Pick<Movie, "title" | "year" | "poster">; size?: "sm" | "lg" }) {
   const small = size === "sm";
   // Real movies (CM-10) have TMDB poster URLs; sample movies get a drawn one.
   if (typeof movie.poster === "string") {

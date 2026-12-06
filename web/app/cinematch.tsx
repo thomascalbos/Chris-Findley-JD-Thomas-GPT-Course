@@ -11,6 +11,8 @@ import {
 import { MAX_FAVORITES, deleteSavedData, saveFavorites, saveServicesToAccount, saveSetup, type Viewer } from "./account";
 import type { SearchHit } from "./catalog";
 import { MatchCount } from "./match-count";
+import { REJECT_REASONS } from "./history";
+import { History } from "./history-view";
 import { MovieLookup, MovieSearch } from "./movie-search";
 import { loadNeighbors, loadPool, loadWatched, logPick, saveWatched } from "./picks";
 import { loadRandom, pickRandom, rankRandom, type RandomData } from "./random";
@@ -18,7 +20,7 @@ import { mustHaveFilter, quizFilter } from "./quiz-filter";
 import { feedbackFilter, jump, land, newSeed, secondHop, seededRng, type Feedback, type Jump, type Rng } from "./walk";
 import { SERVICES, TRENDING_IDS, movieById, serviceById, type Movie, type ServiceId } from "./movies";
 import {
-  Chip, Heading, Icon, MovieCard, Panel, Poster, PrimaryButton, SampleTag, SecondaryButton, Stars, TextButton, Toggle,
+  Chip, Heading, Icon, MovieCard, Panel, Poster, PrimaryButton, SampleTag, SecondaryButton, TextButton, Toggle,
   WatchLink, inputClass,
 } from "./ui";
 import { URL_VIEWS } from "./views";
@@ -30,7 +32,6 @@ const viewFor = (path: string, tutorial: boolean): View => tutorial ? "tutorial"
 type OnboardStep = "services" | "favorites" | "finish";
 type Pending = { kind: "save-pick" };
 type Import = { username: string; ratings: Record<string, number>; watched: string[]; watchlist: string[] };
-type LogEntry = { id: number; movieId: string; event: string; at: string };
 
 const DEMO_EMAIL = "viewer@example.com";
 const NAV = [
@@ -38,16 +39,6 @@ const NAV = [
   { view: "random", label: "Random", icon: "random" },
   { view: "trending", label: "Trending", icon: "trending" },
 ] as const;
-const REJECT_REASONS = [
-  { id: "seen", label: "Seen it" },
-  { id: "mood", label: "Wrong mood" },
-  { id: "genre", label: "Dislike the genre" },
-  { id: "intense", label: "Too intense" },
-  { id: "other", label: "Something else" },
-] as const;
-
-let nextId = 1;
-const stamp = () => new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function CineMatch({ viewer, initialView = "home" }: { viewer: Viewer | null; initialView?: View }) {
   const router = useRouter();
@@ -65,8 +56,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   const [imported, setImported] = useState<Import | null>(null);
   const [favorites, setFavorites] = useState<SearchHit[]>(viewer?.favorites ?? []);
   const [markedWatched, setMarkedWatched] = useState<string[]>([]);
-  const [myRatings, setMyRatings] = useState<Record<string, number>>({});
-  const [log, setLog] = useState<LogEntry[]>([]); // guests' entries are kept for the session and saved on sign-in
   const [pending, setPending] = useState<Pending | null>(null);
   const [tutorialNotice, setTutorialNotice] = useState<"save" | null>(null);
 
@@ -78,7 +67,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   const [exclude, setExclude] = useState<string[]>([]);
   const [adjustments, setAdjustments] = useState<Adjustments>(NO_ADJUSTMENTS);
   const [result, setResult] = useState<Result | null>(null);
-  const [flowStart, setFlowStart] = useState(0);
 
   // Real picks (CM-10) for logged-in viewers: the movies that meet tonight's Must
   // haves, the session's random seed, and how many picks it has shown. The
@@ -145,11 +133,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     router.refresh();
   }
 
-  function addLog(movieId: string, event: string) {
-    if (isTutorial) return;
-    setLog((l) => [{ id: nextId++, movieId, event, at: stamp() }, ...l]);
-  }
-
   // ----- Accounts -----
 
   function askForAccount(p: Pending) {
@@ -207,8 +190,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setImported(null);
     setFavorites([]);
     setMarkedWatched([]);
-    setMyRatings({});
-    setLog([]);
     setPending(null);
     setRandomMovie(null);
     setRandomPersonal(false);
@@ -240,7 +221,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setExclude([]);
     setAdjustments(NO_ADJUSTMENTS);
     setResult(null);
-    setFlowStart(Date.now());
     go("questions");
   }
 
@@ -266,7 +246,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setResult(r);
     if (r.kind === "pick") {
       setExclude([...nextExclude, r.movie.id]);
-      addLog(r.movie.id, "Recommended");
       go("pick");
     } else go(r.kind === "nearmiss" ? "nearmiss" : "empty");
   }
@@ -276,10 +255,9 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     const movie = result.movie;
     const why = rationale(movie, answers, steps, taste, services);
     const text = `${why} It misses your Must have: ${result.misses.join("; ")}.`;
-    if (real) return showPick(movie, text, exclude, { from: "", band: "landing" }, "closest match, with your OK");
+    if (real) return showPick(movie, text, exclude, { from: "", band: "landing" });
     setResult({ kind: "pick", movie, rationale: text });
     setExclude([...exclude, movie.id]);
-    addLog(movie.id, "Recommended (closest match, with your OK)");
     go("pick");
   }
 
@@ -293,8 +271,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
 
   function reject(reason: (typeof REJECT_REASONS)[number]["id"]) {
     if (!pick) return;
-    const label = REJECT_REASONS.find((r) => r.id === reason)!.label;
-    addLog(pick.id, `Not this one: ${label.toLowerCase()}`);
     const adj = { ...adjustments };
     let nextTaste = taste;
     if (reason === "seen" && !isTutorial) {
@@ -321,13 +297,12 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
 
   // ----- Real picks (CM-10) -----
 
-  function showPick(movie: Movie, text: string, nextExclude: string[], j: Jump, note?: string) {
+  function showPick(movie: Movie, text: string, nextExclude: string[], j: Jump) {
     const s = session.current!;
     s.step += 1;
     setResult({ kind: "pick", movie, rationale: text });
     setExclude([...nextExclude, movie.id]);
     setAskLiked(false);
-    addLog(movie.id, note ? `Recommended (${note})` : "Recommended");
     void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: movie.id, action: "shown", jump: j });
     go("pick");
   }
@@ -389,7 +364,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   function alreadyWatched(liked: boolean | null) {
     if (!pick || !session.current) return;
     const s = session.current;
-    addLog(pick.id, `Already watched${liked === true ? ", liked it" : liked === false ? ", didn't like it" : ""}`);
     void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: pick.id, action: "already_watched", detail: liked === null ? undefined : liked ? "liked" : "disliked" });
     saveWatched(pick.id, liked).catch(() => {}); // kept for the session either way
     setMarkedWatched((w) => [...w, pick.id]);
@@ -398,8 +372,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
 
   function watch(movie: Movie, service: ServiceId) {
     if (isTutorial) return;
-    const secs = flowStart && pick?.id === movie.id ? ` after ${Math.round((Date.now() - flowStart) / 1000)}s` : "";
-    addLog(movie.id, `Watch handoff to ${serviceById(service).name}${secs}`);
     const s = session.current;
     if (real && s && pick?.id === movie.id) void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: movie.id, action: "watch", detail: service });
   }
@@ -411,6 +383,13 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     await saveFavorites(nextFavorites.map((f) => f.id));
     setFavorites(nextFavorites);
     setRandomMovie(null);
+    randomData.current = null;
+  }
+
+  // CM-12: logging or removing a watched movie in History or search. The quiz
+  // reloads saved watched movies each time; Random's cached list is refreshed.
+  function watchedChanged(movieId: string, watched: boolean) {
+    setMarkedWatched((w) => (watched ? [...new Set([...w, movieId])] : w.filter((x) => x !== movieId)));
     randomData.current = null;
   }
 
@@ -427,7 +406,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
       const r = randomPick(taste, includeRewatches, current);
       setRandomMovie(r?.movie ?? null);
       setRandomPersonal(r?.personal ?? false);
-      if (r) addLog(r.movie.id, "Random pick");
       return;
     }
     if (!randomData.current) {
@@ -448,7 +426,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setRandomMovie(movie);
     setRandomPersonal(personal);
     setRandomStatus("idle");
-    if (movie) addLog(movie.id, "Random pick");
   }
 
   const navActive = (v: View) => view === v || (v === "home" && ["questions", "pick", "reject", "nearmiss", "empty", "history"].includes(view));
@@ -527,7 +504,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               </button>
             </section>
 
-            <MovieLookup services={services} />
+            <MovieLookup services={services} onWatchedChange={watchedChanged} />
 
             {!onboarded && (
               <Panel className="flex flex-col gap-4 border-dashed sm:flex-row sm:items-center sm:justify-between">
@@ -849,7 +826,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">
                   <li>{services.length} streaming {services.length === 1 ? "service" : "services"}</li>
                   <li>{favorites.length} {favorites.length === 1 ? "favorite" : "favorites"}</li>
-                  <li>{log.length} history {log.length === 1 ? "entry" : "entries"} and {Object.keys(myRatings).length} of your ratings</li>
+                  <li>Your history, Watched list, and ratings</li>
                 </ul>
               </div>
               <label className="block">
@@ -879,22 +856,14 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
 
         {view === "history" && (
           <div>
-            <Heading eyebrow="History" title="Your movies" subtitle="Recommendations, Watch handoffs, and your own ratings." />
+            <Heading eyebrow="History" title="Your movies" subtitle="Your quiz picks and what you did with each, plus everything you've watched and your own ratings." />
             {!user ? (
               <Panel className="space-y-3">
                 <p>History saves to an account. Create one and anything you&apos;ve seen tonight comes along.</p>
                 <PrimaryButton onClick={() => { setPending(null); go("account"); }}>Create account</PrimaryButton>
               </Panel>
             ) : (
-              <HistoryList
-                log={log}
-                watched={taste.watched}
-                myRatings={myRatings}
-                onToggleWatched={(id) => setMarkedWatched((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]))}
-                importedWatched={imported?.watched ?? []}
-                onRate={(id, n) => setMyRatings({ ...myRatings, [id]: n })}
-                onFind={startFlow}
-              />
+              <History onFind={startFlow} onWatchedChange={watchedChanged} />
             )}
           </div>
         )}
@@ -1209,60 +1178,5 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       <span className="font-medium text-plum">{label}</span>
       <span>{value}</span>
     </div>
-  );
-}
-
-function HistoryList(props: {
-  log: LogEntry[];
-  watched: string[];
-  importedWatched: string[];
-  myRatings: Record<string, number>;
-  onToggleWatched: (id: string) => void;
-  onRate: (id: string, n: number) => void;
-  onFind: () => void;
-}) {
-  const movieIds = [...new Set(props.log.map((e) => e.movieId))];
-  if (!movieIds.length)
-    return (
-      <Panel className="space-y-3">
-        <p>Nothing here yet. Your first pick is three questions away.</p>
-        <PrimaryButton onClick={props.onFind}>Find tonight&apos;s movie</PrimaryButton>
-      </Panel>
-    );
-  return (
-    <ul className="space-y-3">
-      {movieIds.map((id) => {
-        const m = movieById(id);
-        const events = props.log.filter((e) => e.movieId === id);
-        const watched = props.watched.includes(id);
-        return (
-          <li key={id}>
-            <Panel className="flex gap-4">
-              <Poster movie={m} size="sm" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <h2 className="font-display text-xl">{m.title}</h2>
-                <ul className="text-[14px] text-plum">
-                  {events.map((e) => <li key={e.id}>{e.at} · {e.event}</li>)}
-                </ul>
-                <p className="text-[14px]">Audience: ★ {(m.score ?? 0).toFixed(1)} / 5 <span className="text-plum">(sample)</span></p>
-                <div className="flex flex-wrap items-center gap-x-6">
-                  <Toggle
-                    label="Watched"
-                    checked={watched}
-                    disabled={props.importedWatched.includes(id)}
-                    hint={props.importedWatched.includes(id) ? "From your Letterboxd sample import" : undefined}
-                    onChange={() => props.onToggleWatched(id)}
-                  />
-                  <div>
-                    <p className="text-[14px] font-medium">Your rating</p>
-                    <Stars label={`Your rating for ${m.title}`} value={props.myRatings[id]} onChange={(n) => props.onRate(id, n)} />
-                  </div>
-                </div>
-              </div>
-            </Panel>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

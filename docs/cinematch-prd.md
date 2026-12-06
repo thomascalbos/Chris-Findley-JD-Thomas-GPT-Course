@@ -195,7 +195,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | 5: Remember and learn | CM-14 | Similarity model | Foundation | L | Chris | 2026-11-16 | In review |
 | 6: Alerts and proof | CM-15 | Alerts | Feature | L | Unassigned | 2026-12-04 | Cut |
 | 6: Alerts and proof | CM-16 | Similarity testing statistics | Foundation | M | Unassigned | 2026-11-02 | Not started |
-| 6: Alerts and proof | CM-18 | New movies and model upkeep | Foundation | M | thomascalbos | 2026-11-16 | In Progress |
+| 6: Alerts and proof | CM-18 | New movies and model upkeep | Foundation | M | thomascalbos | 2026-12-06 | In progress |
 
 **Sizes:** S is about a day, M a few days, and L about a week.
 
@@ -530,7 +530,7 @@ Test data comes from viewers' favorites and personal ratings (CM-07, CM-12), plu
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Foundation | M | CM-04, CM-14 | thomascalbos | 2026-11-16 | In Progress |
+| Foundation | M | CM-04, CM-14 | thomascalbos | 2026-12-06 | In progress |
 
 **Story:** As a viewer, I want new movies to show up once they qualify so that I can find and get picks from recent releases, not just the catalog as it was on day one.
 

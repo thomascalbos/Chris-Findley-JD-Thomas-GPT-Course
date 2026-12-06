@@ -725,7 +725,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               <Panel className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-display text-[22px]">You finished the tutorial</h2>
-                  <p className="text-plum">Log in or try it as a guest to add your services and favorites, save picks, and keep a history.</p>
+                  <p className="text-plum">Log in to add your services and favorites, save picks, and keep a history.</p>
                 </div>
                 <PrimaryButton onClick={() => router.push("/login")}>Get started</PrimaryButton>
               </Panel>

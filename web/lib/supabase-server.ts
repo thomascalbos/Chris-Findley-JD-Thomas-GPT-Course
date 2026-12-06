@@ -29,9 +29,8 @@ export async function getViewer(): Promise<Viewer | null> {
   await connection();
   const db = await getSupabaseServer();
   const { data } = await db.auth.getClaims();
-  if (!data?.claims) return null;
-  // Guests (signed in with "Try it as a guest") have a real account but no email.
-  const email = (data.claims.email as string | undefined) || "Guest";
+  const email = data?.claims.email as string | undefined;
+  if (!email) return null;
 
   // Row-level security limits both reads to this viewer's own rows.
   const [profile, favorites] = await Promise.all([

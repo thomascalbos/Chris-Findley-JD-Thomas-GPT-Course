@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import { Heading, Panel, PrimaryButton, TextButton, inputClass } from "../ui";
 
 // CM-03: log in with a link emailed to you. No passwords. Only emails on the
 // approved list can log in. The link lands on /auth/callback, which finishes the login.
 export default function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const deleted = params.get("deleted") === "1";
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -42,23 +41,6 @@ export default function LoginForm() {
     setSentTo(address);
   }
 
-  // Guest accounts: a real account with no email, so no login email is sent and
-  // the email rate limit doesn't apply. Needs anonymous sign-ins turned on in
-  // Supabase (Authentication -> Sign In / Providers). Everything else works as for
-  // any account, and row-level security keeps each guest's data their own.
-  async function continueAsGuest() {
-    setBusy(true);
-    setError(null);
-    const { error } = await getSupabaseBrowser().auth.signInAnonymously();
-    if (error) {
-      setBusy(false);
-      setError(error.status === 429 ? "Too many guests just now. Wait a minute, then try again." : "Guest access isn't available right now. Try the tutorial instead.");
-      return;
-    }
-    router.replace("/");
-    router.refresh();
-  }
-
   return (
     <main className="mx-auto w-full max-w-lg px-4 py-12">
       <p className="mb-8 font-display text-2xl md:text-[28px]">
@@ -82,13 +64,8 @@ export default function LoginForm() {
               <PrimaryButton type="submit" disabled={busy || !email.trim()}>{busy ? "Sending…" : "Email me a login link"}</PrimaryButton>
             </form>
           </Panel>
-          <Panel className="mt-4 space-y-2">
-            <p className="font-medium">No invite? Try it as a guest</p>
-            <p className="text-[15px] text-plum">Get the full app with real movies, no email needed. Your picks are saved only in this browser&apos;s guest account.</p>
-            <PrimaryButton type="button" disabled={busy} onClick={continueAsGuest}>{busy ? "Starting…" : "Try it as a guest"}</PrimaryButton>
-          </Panel>
           <p className="mt-5 text-center text-[15px] text-plum">
-            Not ready to log in? <Link href="/tutorial" className="font-medium text-teal underline underline-offset-4 hover:text-plum">Try the tutorial</Link>
+            Not ready to log in? <Link href="/tutorial" className="font-medium text-teal underline underline-offset-4 hover:text-plum">Try the sample tutorial</Link>
           </p>
         </>
       ) : (

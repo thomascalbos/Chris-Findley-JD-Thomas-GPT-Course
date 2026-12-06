@@ -290,6 +290,8 @@ These are the homework requirements every story and pull request follows.
 
 **Approved list:** CineMatch is invite-only for now. The login page never creates accounts; the team adds emails with `web/scripts/add-users.mts` or in Supabase under Authentication → Users. An email that isn't on the list is told so and gets no email.
 
+**Guests (added 2026-12-06, for demo day):** the login page also offers **Try it as a guest**, a Supabase anonymous sign-in. A guest gets a full account with no email, so the free plan's limit on login emails (2 an hour) doesn't apply. A guest's data is kept only for that browser and can't be recovered after logging out. Turn it off after demo day under Authentication → Sign In / Providers in Supabase.
+
 **Deleting an account keeps access:** because only approved emails can log in, Delete account (CM-08) wipes everything saved to the account (services, favorites, history, ratings, and alerts) and logs the viewer out, but keeps their email on the approved list. Logging in again starts them with an empty account. Since CM-07, it deletes the saved services and favorites from the database, and since CM-12 also the viewer's history, watched movies, and ratings; alerts are cleared in the app until CM-15 stores them.
 
 ### CM-04: Weekly data refresh
@@ -313,6 +315,8 @@ These are the homework requirements every story and pull request follows.
 | Feature | M | CM-03, for the login hand-off | Findley | 2026-11-09 | Done |
 
 The tutorial reuses the current demo and its sample movies.
+
+**Changed (2026-12-06), for demo day:** the tutorial's quiz and picks now come from the real catalog, with real US availability, so visitors see what CineMatch actually does. It still saves nothing and needs no login, and the movies are no longer labeled as samples, so scenario 2 no longer applies. Logged-out visitors can now run the quiz filter and read similar-movie links (`supabase/migrations/0011_demo_tutorial_and_guests.sql`, which also says how to undo it).
 
 **Story:** As a first-time visitor, I want to try CineMatch with sample movies before logging in so that I can see how it works before giving my email.
 

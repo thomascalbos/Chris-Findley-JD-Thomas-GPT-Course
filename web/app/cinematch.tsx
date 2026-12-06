@@ -76,6 +76,9 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
   const [findFailed, setFindFailed] = useState(false);
   const [askLiked, setAskLiked] = useState(false);
   const real = !isTutorial && !!viewer && !!user;
+  // The tutorial picks from the real catalog too, but saves nothing: no history,
+  // no watched movies, no pick events.
+  const catalog = real || isTutorial;
 
   // Random page
   const [randomMovie, setRandomMovie] = useState<Movie | null>(null);
@@ -255,7 +258,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     const movie = result.movie;
     const why = rationale(movie, answers, steps, taste, services);
     const text = `${why} It misses your Must have: ${result.misses.join("; ")}.`;
-    if (real) return showPick(movie, text, exclude, { from: "", band: "landing" });
+    if (catalog) return showPick(movie, text, exclude, { from: "", band: "landing" });
     setResult({ kind: "pick", movie, rationale: text });
     setExclude([...exclude, movie.id]);
     go("pick");
@@ -285,10 +288,10 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     }
     if (reason === "intense") adj.maxIntensity = Math.max(1, pick.intensity - 1);
     setAdjustments(adj);
-    if (real) {
+    if (catalog) {
       const s = session.current;
-      if (s) void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: pick.id, action: "not_this_one", detail: reason });
-      if (reason === "seen") saveWatched(pick.id, null).catch(() => {}); // kept for the session either way
+      if (real && s) void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: pick.id, action: "not_this_one", detail: reason });
+      if (real && reason === "seen") saveWatched(pick.id, null).catch(() => {}); // kept for the session either way
       void nextPick({ kind: "not_this_one", reason }, adj, nextTaste);
       return;
     }
@@ -303,7 +306,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setResult({ kind: "pick", movie, rationale: text });
     setExclude([...nextExclude, movie.id]);
     setAskLiked(false);
-    void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: movie.id, action: "shown", jump: j });
+    if (real) void logPick({ sessionId: s.id, seed: s.seed, step: s.step, movieId: movie.id, action: "shown", jump: j });
     go("pick");
   }
 
@@ -313,7 +316,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
     setFinding(true);
     setFindFailed(false);
     try {
-      const [pool, saved] = await Promise.all([loadPool(mustHaveFilter(answers, steps, must, services)), loadWatched()]);
+      const [pool, saved] = await Promise.all([loadPool(mustHaveFilter(answers, steps, must, services)), real ? loadWatched() : Promise.resolve([] as string[])]);
       const seed = newSeed();
       session.current = { id: crypto.randomUUID(), seed, rng: seededRng(seed), step: 0, pool };
       const nextTaste = { ...taste, watched: [...new Set([...taste.watched, ...saved])] };
@@ -467,11 +470,11 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
           <div className="space-y-6">
             <section className="rounded-3xl bg-teal p-6 text-ivory md:p-10">
               <p className="inline-flex items-center rounded-full border border-cream/70 bg-cream px-3 py-1 text-xs font-semibold uppercase tracking-wider text-teal shadow-sm">
-                Guided sample - no account needed
+                Real movies - no account needed
               </p>
               <h1 className="mt-4 font-display text-[32px] leading-tight md:text-[40px]">Try CineMatch before you log in</h1>
               <p className="mt-3 max-w-xl text-ivory/90">
-                Answer the sample quiz, see why a movie fits, and ask for a different pick. Every movie and availability option in this tutorial is illustrative.
+                Answer the quiz, see why a movie fits, and ask for a different pick. Picks come from the real CineMatch catalog of about 10,000 movies and show where each one streams in the US. Nothing you do here is saved.
               </p>
               <button type="button" onClick={startFlow} className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-cream px-6 text-base font-medium text-teal hover:bg-ivory">
                 Start tutorial
@@ -640,7 +643,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
 
               <div className="mt-6 flex items-center justify-between gap-3">
                 <SecondaryButton onClick={() => (step === 0 ? go(isTutorial ? "tutorial" : "home") : setStep(step - 1))}>Back</SecondaryButton>
-                <PrimaryButton disabled={!value.length || finding} onClick={() => (last ? (real ? void startPicks() : run([], NO_ADJUSTMENTS)) : setStep(step + 1))}>
+                <PrimaryButton disabled={!value.length || finding} onClick={() => (last ? (catalog ? void startPicks() : run([], NO_ADJUSTMENTS)) : setStep(step + 1))}>
                   {last ? (finding ? "Finding your movie…" : "Find my movie") : isCore ? "Next" : "Next refinement"}
                 </PrimaryButton>
               </div>
@@ -656,7 +659,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
             <Heading eyebrow="Almost" title="Nothing checks every Must have" />
             <Panel className="space-y-4">
               <p>
-                The closest movie {real ? "in the catalog" : "in the sample catalog"} fits most of your answers, but {result.misses.join("; ")}.
+                The closest movie {catalog ? "in the catalog" : "in the sample catalog"} fits most of your answers, but {result.misses.join("; ")}.
               </p>
               <p className="text-plum">Want to see it anyway? I won&apos;t show the title unless you say so.</p>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -669,7 +672,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
 
         {view === "empty" && (
           <div className="mx-auto max-w-2xl">
-            <Heading eyebrow="No more picks" title={real ? "I've run out of movies for these answers" : "I've run out of sample movies for these answers"} subtitle="Every title that fits has been shown or is marked watched." />
+            <Heading eyebrow="No more picks" title={catalog ? "I've run out of movies for these answers" : "I've run out of sample movies for these answers"} subtitle="Every title that fits has been shown or is marked watched." />
             <div className="flex flex-col gap-2 sm:flex-row">
               <PrimaryButton onClick={adjustAnswers}>Adjust my answers</PrimaryButton>
               {!includeRewatches && taste.watched.length > 0 && (
@@ -682,7 +685,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
         {view === "pick" && result?.kind === "pick" && (
           <div>
             <Heading eyebrow={isTutorial ? "Tutorial pick" : "Tonight's pick"} title="Here's your movie" />
-            <MovieCard movie={result.movie} services={isTutorial ? [] : services} rationale={result.rationale} sampleMovie={isTutorial}>
+            <MovieCard movie={result.movie} services={isTutorial ? [] : services} rationale={result.rationale}>
               <WatchLink movie={result.movie} services={isTutorial ? [] : services} onWatch={(s) => watch(result.movie, s)} />
               <div className="flex flex-wrap gap-2">
                 <SecondaryButton onClick={() => go("reject")}>Not this one</SecondaryButton>
@@ -722,7 +725,7 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
               <Panel className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-display text-[22px]">You finished the tutorial</h2>
-                  <p className="text-plum">Log in when you&apos;re ready for picks from the real catalog that you can save.</p>
+                  <p className="text-plum">Log in or try it as a guest to add your services and favorites, save picks, and keep a history.</p>
                 </div>
                 <PrimaryButton onClick={() => router.push("/login")}>Get started</PrimaryButton>
               </Panel>
@@ -733,7 +736,6 @@ export default function CineMatch({ viewer, initialView = "home" }: { viewer: Vi
         {view === "reject" && pick && (
           <div className="mx-auto max-w-2xl">
             <Heading eyebrow="One quick question" title="Not the one? What missed the mark?" subtitle={`I'll keep your answers and skip ${pick.title}.`} />
-            {isTutorial && <p className="mb-4"><SampleTag>Sample movie - no real availability</SampleTag></p>}
             <div className="grid gap-2 sm:grid-cols-2">
               {REJECT_REASONS.map((r) => (
                 <SecondaryButton key={r.id} onClick={() => reject(r.id)} className="justify-start">{r.label}</SecondaryButton>

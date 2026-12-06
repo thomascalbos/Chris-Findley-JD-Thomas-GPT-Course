@@ -1,6 +1,6 @@
 # CineMatch design notes
 
-How CineMatch is meant to work and why it's built the way it is. The PRD (`docs/cinematch-prd.md`) has the stories, scenarios, and style guide; this document explains the thinking behind them, and points to the code that carries it out. Sections are lettered to match the course's audit rubric.
+How CineMatch is meant to work and why it's built the way it is. CineMatch started from the [product charter](https://docs.google.com/document/d/1ydmbLvxsE3xnzztok1Wo5CBzmCOYiJrDkLZswM2fcTM/edit?tab=t.0) by Jack Arnold and Brendan Shaw (persona, job to be done, child stories, comparables, and their Wizard-of-Oz testing); our team built it. The PRD (`docs/cinematch-prd.md`) has the stories, scenarios, and style guide; this document explains the thinking behind them, and points to the code that carries it out. Sections are lettered to match the course's audit rubric.
 
 Team: Chris Marshall, JD Shannon, Findley Bowie, and Thomas Calbos. Last updated 2026-12-06.
 
@@ -30,7 +30,7 @@ Team: Chris Marshall, JD Shannon, Findley Bowie, and Thomas Calbos. Last updated
 
 **What we've seen so far.** The first report (2026-12-06) covers 9 sessions, almost all from the team testing: 11% first-pick acceptance, a median of 89 seconds from first pick to Watch, and 4.3 rejections per session, with "something else" the most common reason. It's too few sessions, from the wrong people, to judge H1 to H4. But it already suggests the first pick misses often, and that the five rejection reasons don't cover why. Both are things to watch in real-user testing.
 
-**Why an app, rather than something cheaper.** We started with cheaper tests: a clickable mockup (PR #1) and Wizard-of-Oz sessions, where a teammate played the recommender by hand. Those told us the flow made sense. They couldn't tell us the things the hypotheses depend on:
+**Why an app, rather than something cheaper.** The cheaper tests came first: the charter's authors ran Wizard-of-Oz sessions, with a person playing the recommender by hand, and we built a clickable mockup (PR #1). Those showed the flow made sense. They couldn't tell us the things the hypotheses depend on:
 
 - **Real availability.** Whether a pick is on *your* services this week needs a real catalog of about 10,000 movies and a weekly refresh. A person can't fake that convincingly.
 - **Speed.** Time to Watch is the whole point (H2). A human wizard is slower than the software would be, so Wizard-of-Oz timings understate the idea.
@@ -39,7 +39,7 @@ Team: Chris Marshall, JD Shannon, Findley Bowie, and Thomas Calbos. Last updated
 
 The build was kept cheap: free tiers throughout (C1), and a rules-based matcher before any statistics.
 
-**Early-user voices.** These are *hypothetical*, written to capture what we expect from Frank. [TEAM: replace or add real quotes from the Wizard-of-Oz sessions.]
+**Early-user voices.** One is real, from the charter team's Wizard-of-Oz round: after answering two of three clarifying questions, a tester said **"just pick something."** The rest are *hypothetical*, written to capture what we expect from Frank.
 
 - "By the time I've opened Netflix, Max, and Hulu, I'm too tired to watch anything." (the problem)
 - "Just tell me one thing and why. If I have to compare five, I'm back to scrolling." (why one pick)
@@ -75,7 +75,18 @@ The CM-10 scenarios are the clearest example of Given-When-Then with a non-happy
 
 ### A4. Testing with users
 
-[TEAM: fill in from the Wizard-of-Oz sessions: who took part (classmates? friends outside the course?), how many, what the "wizard" did, what surprised you, and what you changed because of it. Two or three sentences each is enough. Examples of what counts as a change: a question removed or reworded, Not this one asking *why*, Already watched being added on 2026-11-16.]
+**Who tested, and how.** All four of us, in two ways:
+
+1. **Scenario testing.** For every story, whoever built it ran each Given-When-Then scenario by hand against the change and recorded what they did, expected, and saw in the pull request. The bigger stories (CM-10, CM-12, CM-13, CM-17) also got browser tests that replay their scenarios (`web/tests/system/`).
+2. **Everyday use.** We used the live app for our own movie nights, which is where the sessions in the first OEC report come from.
+
+The limit is that we're all on the team: nobody outside it has used the live app yet. Before we started, the charter's authors ran Wizard-of-Oz rounds with classmates. Their testers wanted to finish faster, so clarifying questions were cut from three to one (charter, Parts 6 to 8).
+
+**What surprised us, and what we did about it.**
+
+- **Scenario testing caught bugs that reading the code didn't.** The pick page crashed on a movie that isn't on any service, and Wrong mood's fallback ignored the mood rule and offered another light-and-funny movie. Both were fixed before CM-10 merged (PR #19), and `web/tests/system/recommend.spec.ts` now replays those scenarios.
+- **The first pick missed far more than we expected.** In our own use it was accepted in 1 of 9 sessions (11%, against H1's bar of 40%), with about 4 Not this one per session, and "something else" was the most common reason. That means the five reasons don't capture why we were turning picks down. In response, we built the weekly OEC report to track it, and traced one likely cause: saved favorites don't shape quiz picks yet (B4).
+- [TEAM: add one or two moments from using it at home that surprised you, and anything you changed because of them.]
 
 Planned next: a recorded test on the live app, now that the tutorial uses the real catalog, measuring first-pick acceptance and time to Watch with people outside the course.
 

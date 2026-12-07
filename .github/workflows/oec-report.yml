@@ -1,0 +1,52 @@
+# Weekly OEC report: first-pick acceptance, time to Watch, rejections, and return
+# visits, from every viewer's pick events (web/scripts/oec-report.mts).
+# The report appears in the run's summary on the Actions tab. If picks stop
+# appearing or first-pick acceptance falls sharply from last week, the run fails
+# and opens an issue, so the team hears about it.
+#
+# Uses the same repository secrets as the weekly refresh:
+#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY
+name: Weekly OEC report
+
+on:
+  schedule:
+    - cron: "0 13 * * 1" # Mondays at 13:00 UTC, after the availability refresh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # to open an issue when there's an alarm
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - name: OEC report
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/oec-report.mts --fail-on-alert
+
+      - name: Open an issue if there's an alarm
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "OEC report alarm ($(date -u +%Y-%m-%d))" \
+            --body "The weekly OEC report raised an alarm or failed: $RUN_URL. Check whether picks are still appearing on the live app (CM-10), then look at what changed in the last week."

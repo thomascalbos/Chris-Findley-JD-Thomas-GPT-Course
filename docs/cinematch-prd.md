@@ -320,6 +320,8 @@ These are the homework requirements every story and pull request follows.
 
 The tutorial reuses the current demo and its sample movies.
 
+**Changed (2026-12-06), for demo day:** the tutorial's quiz and picks now come from the real catalog, with real US availability, so visitors see what CineMatch actually does. It still saves nothing and needs no login, and the movies are no longer labeled as samples, so scenario 2 no longer applies. Logged-out visitors can now run the quiz filter and read similar-movie links (`supabase/migrations/0011_demo_tutorial_real_catalog.sql`, which also says how to undo it).
+
 **Story:** As a first-time visitor, I want to try CineMatch with sample movies before logging in so that I can see how it works before giving my email.
 
 **Scenarios:**

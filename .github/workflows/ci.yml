@@ -1,0 +1,50 @@
+# Checks every pull request, and every push to main, before it reaches viewers.
+# Vercel deploys main, so a red check here means "don't merge yet".
+#
+# Runs lint, the type check, and the unit tests (tests/unit). The integration
+# and browser tests (tests/integration, tests/system) need the live database and
+# test accounts, so they're still run by hand: see the README.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        # typegen writes the route types (PageProps and so on) that next dev or
+        # next build would normally create; a fresh checkout doesn't have them.
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm run test:unit

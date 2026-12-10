@@ -85,6 +85,8 @@ Rules:
 
 An optional alternative to the quiz (CM-19). Next to **Find tonight's movie**, Home offers **Just tell us**: the viewer describes tonight in their own words, such as "something funny and short, my partner's over". An agent turns that into the same answers the quiz collects and shows them as chips the viewer can change. The pick then comes from the same matching as the quiz (CM-10), so every rule above still applies. The agent never picks the movie itself and can't change anything saved to the account. The quiz stays the default and is always one tap away.
 
+**On hold (2026-12-10):** not built, because it needs a paid model API, the project has no budget for one, and the ChatGPT account Darden gives us doesn't include free API credits.
+
 ## The pick
 
 One movie at a time (CM-10). It shows:
@@ -133,7 +135,7 @@ Everything runs on free tiers, which the non-commercial terms allow, except the 
 | Login emails | Resend (free tier) | CM-03 |
 | Scheduled jobs | GitHub Actions (free for public repositories) | CM-04, CM-14 |
 | Data science | Python with scikit-learn, run in GitHub Actions or on a team computer | CM-14 |
-| Language model for the agent | A hosted model API, with a monthly spending cap. The one paid service; choose the model when CM-19 is claimed | CM-19 |
+| Language model for the agent | A hosted model API, with a monthly spending cap. The one paid service. **Not funded:** Darden's ChatGPT account doesn't include free API credits, so CM-19 is on hold | CM-19 |
 
 **Security minimum (built into CM-01 and CM-03):** each viewer can read and change only their own data, enforced by the database's row-level security. Secret keys live only in Vercel and GitHub settings, never in the code.
 
@@ -198,7 +200,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | 5: Remember and learn | CM-13 | Settings | Feature | S | thomascalbos | 2026-11-09 | Done |
 | 5: Remember and learn | CM-17 | Edit favorites and keep settings | Feature | S | Chris | 2026-12-06 | Done |
 | 5: Remember and learn | CM-14 | Similarity model | Foundation | L | Chris | 2026-12-06 | Done |
-| 6: Ask instead | CM-19 | Ask the agent instead of the quiz (optional) | Feature | L | Unassigned | 2026-12-06 | Not started |
+| 6: Ask instead | CM-19 | Ask the agent instead of the quiz (optional) | Feature | L | Unassigned | 2026-12-10 | On hold |
 | Cut | CM-15 | Alerts | Feature | L | Unassigned | 2026-12-04 | Cut |
 | Cut | CM-16 | Similarity testing statistics | Foundation | M | Unassigned | 2026-12-06 | Cut |
 | Cut | CM-18 | New movies and model upkeep | Foundation | M | Unassigned | 2026-12-06 | Cut |
@@ -210,6 +212,7 @@ Sprints run in dependency order: foundations first, features after. Stories in t
 | Status | Meaning |
 | --- | --- |
 | Not started | Nobody has claimed it |
+| On hold | Designed, but can't be built yet; the story says why |
 | In progress | Claimed, with work on a branch |
 | In review | Pull request open, waiting for a teammate's review |
 | Done | Merged to `main`, with every scenario passing |
@@ -503,7 +506,9 @@ Since CM-07, saving in Settings writes the services to the account, so they're k
 
 | Type | Size | Depends on | Assigned to | Last updated | Status |
 | --- | --- | --- | --- | --- | --- |
-| Feature | L | CM-09, CM-10 | Unassigned | 2026-12-06 | Not started |
+| Feature | L | CM-09, CM-10 | Unassigned | 2026-12-10 | On hold |
+
+**On hold (2026-12-10):** it needs a paid model API, the project has no budget for one, and the ChatGPT account Darden gives us doesn't include free API credits. The story stays here so it can be picked up if that changes.
 
 **Story:** As a fatigued viewer, I want to describe tonight in my own words instead of answering the quiz so that I can get a pick without tapping through questions.
 

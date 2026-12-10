@@ -22,7 +22,7 @@
 
 ## What's next
 
-1. **CM-19: Ask instead of the quiz (optional).** Describe tonight in your own words, such as "something funny and short, my partner's over". An agent turns that into quiz answers you can edit, and the same matching picks the movie.
+1. **CM-19: Ask instead of the quiz (optional).** Describe tonight in your own words, such as "something funny and short, my partner's over". An agent turns that into quiz answers you can edit, and the same matching picks the movie. On hold for lack of funding: it needs a paid model API, and the ChatGPT account Darden gives us doesn't include free API credits.
 2. **A usability test on the live app.** Recorded sessions with real users that measure first-pick acceptance and time to Watch, instead of Wizard-of-Oz.
 3. **Tests on every pull request.** Run our unit and browser tests automatically before anything merges, so we stop relying on manual checks.
 

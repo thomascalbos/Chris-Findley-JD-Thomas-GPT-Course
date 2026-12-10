@@ -2,7 +2,7 @@
 
 How CineMatch is meant to work and why it's built the way it is. CineMatch started from the [product charter](https://docs.google.com/document/d/1ydmbLvxsE3xnzztok1Wo5CBzmCOYiJrDkLZswM2fcTM/edit?tab=t.0) by Jack Arnold and Brendan Shaw (persona, job to be done, child stories, comparables, and their Wizard-of-Oz testing); our team built it. The PRD (`docs/cinematch-prd.md`) has the stories, scenarios, and style guide; this document explains the thinking behind them, and points to the code that carries it out. Sections are lettered to match the course's audit rubric.
 
-Team: Chris Marshall, JD Shannon, Findley Bowie, and Thomas Calbos. Last updated 2026-12-06.
+Team: Chris Marshall, JD Shannon, Findley Bowie, and Thomas Calbos. Last updated 2026-12-10.
 
 ---
 
@@ -28,7 +28,7 @@ Team: Chris Marshall, JD Shannon, Findley Bowie, and Thomas Calbos. Last updated
 - A Watch click means the viewer committed. We can't see whether they actually watched or liked it, so Already watched and ratings (CM-12) are the only check on that.
 - Similar-movie jumps (CM-14) give better second picks than starting over.
 
-**What we've seen so far.** The first report (2026-12-06) covers 9 sessions, almost all from the team testing: 11% first-pick acceptance, a median of 89 seconds from first pick to Watch, and 4.3 rejections per session, with "something else" the most common reason. It's too few sessions, from the wrong people, to judge H1 to H4. But it already suggests the first pick misses often, and that the five rejection reasons don't cover why. Both are things to watch in real-user testing.
+**What we've seen so far.** The first report (2026-12-06) covers 9 sessions, almost all from the team testing: 11% first-pick acceptance, a median of 89 seconds from first pick to Watch, and 4.3 rejections per session, with "something else" the most common reason. It's too few sessions, from the wrong people, to judge H1 to H4. But it already suggests the first pick misses often, and that the five rejection reasons don't cover why. Both are things to watch in real-user testing. By 2026-12-10 the report covered 17 sessions from 4 viewers: 18% first-pick acceptance (3 of 17), 2.4 rejections per session, and "something else" still the most common reason. That's still too few to judge, but well short of H1's 40%.
 
 **Why an app, rather than something cheaper.** The cheaper tests came first: the charter's authors ran Wizard-of-Oz sessions, with a person playing the recommender by hand, and we built a clickable mockup (PR #1). Those showed the flow made sense. They couldn't tell us the things the hypotheses depend on:
 
@@ -77,16 +77,27 @@ The CM-10 scenarios are the clearest example of Given-When-Then with a non-happy
 
 **Who tested, and how.** All four of us, in two ways:
 
-1. **Scenario testing.** For every story, whoever built it ran each Given-When-Then scenario by hand against the change and recorded what they did, expected, and saw in the pull request. The bigger stories (CM-10, CM-12, CM-13, CM-17) also got browser tests that replay their scenarios (`web/tests/system/`).
+1. **Scenario testing.** Each of us ran the user tests for the stories we completed: for every story, whoever built it ran each Given-When-Then scenario by hand against the change and recorded what they did, expected, and saw in the pull request. The bigger stories (CM-10, CM-12, CM-13, CM-17) also got browser tests that replay their scenarios (`web/tests/system/`).
 2. **Everyday use.** We used the live app for our own movie nights, which is where the sessions in the first OEC report come from.
 
-The limit is that we're all on the team: nobody outside it has used the live app yet. Before we started, the charter's authors ran Wizard-of-Oz rounds with classmates. Their testers wanted to finish faster, so clarifying questions were cut from three to one (charter, Parts 6 to 8).
+The limit is that our testers were all on the team, each testing their own stories. We haven't run a test with people outside it. Before we started, the charter's authors ran Wizard-of-Oz rounds with classmates. Their testers wanted to finish faster, so clarifying questions were cut from three to one (charter, Parts 6 to 8).
 
 **What surprised us, and what we did about it.**
 
 - **Scenario testing caught bugs that reading the code didn't.** The pick page crashed on a movie that isn't on any service, and Wrong mood's fallback ignored the mood rule and offered another light-and-funny movie. Both were fixed before CM-10 merged (PR #19), and `web/tests/system/recommend.spec.ts` now replays those scenarios.
 - **The first pick missed far more than we expected.** In our own use it was accepted in 1 of 9 sessions (11%, against H1's bar of 40%), with about 4 Not this one per session, and "something else" was the most common reason. That means the five reasons don't capture why we were turning picks down. In response, we built the weekly OEC report to track it, and traced one likely cause: saved favorites don't shape quiz picks yet (B4).
-- [TEAM: add one or two moments from using it at home that surprised you, and anything you changed because of them.]
+
+**What the testing told us to change.** After testing, we asked each other what we'd change based on what we saw. None of these is built yet:
+
+| What we'd change | Why | Where the app is today |
+| --- | --- | --- |
+| Make two of the quiz questions optional | Fewer taps between sitting down and a pick (H2) | Follow-ups are labeled optional, but each needs an answer. Mood and Attention don't offer a "no preference" choice |
+| Let viewers type a specific request, such as "80s action", "a Will Ferrell type of comedy", or "Academy Award winner" | The quiz can't express a specific craving | No free text in the quiz. CM-19 covers the agent version, which is on hold for lack of funding (section E); a plain search bar wouldn't need a paid model |
+| Add "No for tonight, but yes for the algorithm" to Not this one | Turning a movie down tonight doesn't mean disliking it | The five reasons steer the next pick, but none of them says "I like this, just not tonight" |
+| Make it easier to mark a movie watched, and make the Watched list more central | Picks are only as good as what the app knows you've seen | Already watched is on each pick; the Watched list is a tab inside History |
+| Show streaming service logos | A crisper look, and quicker to see where a movie is playing | Services are shown by name |
+
+"No for tonight" may also explain part of the "something else" answers above, since it's a reason viewers can't give today. That's a guess until we add it and measure.
 
 Planned next: a recorded test on the live app, now that the tutorial uses the real catalog, measuring first-pick acceptance and time to Watch with people outside the course.
 
@@ -323,4 +334,4 @@ The integration test and the four browser tests need the live database and test 
 
 ## E. Agentic UX (planned)
 
-CineMatch has no agent yet. CM-19 (PRD, Sprint 6) plans an optional one: the viewer describes tonight in their own words, and an agent turns that into quiz answers they can edit; the existing matching still picks the movie. Its scenarios are the first golden and adversarial cases (including "delete my account" and "ignore your rules"), its limits are enforced in code (the agent's only output is validated quiz answers, and it has no tools that save or delete), and "ready" means every case passes in at least 9 of 10 runs. The first-party data it would draw on is what CineMatch already learns: services and favorites up front, then watched movies, ratings, and Not this one reasons through use.
+**Designed, not built, because of funding.** CineMatch has no agent: it needs a paid model API, the project has no budget for one, and the ChatGPT account Darden gives us doesn't include free API credits. Everything else in the app runs on free tiers. CM-19 (PRD, Sprint 6) has the design, ready to pick up if funding appears: the viewer describes tonight in their own words, and an agent turns that into quiz answers they can edit; the existing matching still picks the movie. Its scenarios are the first golden and adversarial cases (including "delete my account" and "ignore your rules"), its limits are designed to be enforced in code (the agent's only output would be validated quiz answers, with no tools that save or delete), and "ready" means every case passes in at least 9 of 10 runs. The first-party data it would draw on is what CineMatch already learns: services and favorites up front, then watched movies, ratings, and Not this one reasons through use.

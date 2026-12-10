@@ -14,17 +14,17 @@
 
 ## Where we stand
 
-**Does the UX support the behaviors we want?** Mostly. The app gives one pick with a reason, plus "Not this one" and a random pick, which match our stories. We haven't measured first-pick acceptance with real users yet, only in Wizard-of-Oz tests.
+**Does the UX support the behaviors we want?** Mostly. The app gives one pick with a reason, plus "Not this one" and a random pick, which match our stories. In our own testing, the first pick was accepted in 3 of 17 sessions (18%), so it still misses too often. We haven't measured it with people outside the team yet.
 
-**Does the code reliably work?** Partly. We have 28 passing unit tests, plus one integration test and four browser tests for the main flows. But nothing runs them automatically on pull requests, so we still rely on manual testing and reviews.
+**Does the code reliably work?** Partly. Lint, a type check, and 34 unit tests run automatically on every pull request. The integration test and the browser tests for the main flows need the live database, so we still run those by hand.
 
-**How healthy is the codebase and pipeline?** Fair. Every change goes through a pull request with a template and a review, Vercel deploys from main, and a GitHub Action refreshes streaming availability every Monday. The weak spots are a thin README and a 1,180-line main screen file that's hard to read and easy to cause merge conflicts in.
+**How healthy is the codebase and pipeline?** Fair. Every change goes through a pull request with a template and a review, Vercel deploys from main, and GitHub Actions refreshes streaming availability every Monday. A weekly report on first-pick acceptance is scheduled too. The main weak spot is a 1,180-line main screen file that's hard to read and easy to cause merge conflicts in.
 
 ## What's next
 
 1. **CM-19: Ask instead of the quiz (optional).** Describe tonight in your own words, such as "something funny and short, my partner's over". An agent turns that into quiz answers you can edit, and the same matching picks the movie. On hold for lack of funding: it needs a paid model API, and the ChatGPT account Darden gives us doesn't include free API credits.
 2. **A usability test on the live app.** Recorded sessions with real users that measure first-pick acceptance and time to Watch, instead of Wizard-of-Oz.
-3. **Tests on every pull request.** Run our unit and browser tests automatically before anything merges, so we stop relying on manual checks.
+3. **Browser tests on every pull request.** Unit tests already run before anything merges. Adding the browser and integration tests would mean we stop relying on manual checks.
 
 ## Repo
 
